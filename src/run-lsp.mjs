@@ -1,13 +1,8 @@
-#!/usr/bin/env node
-
-// Pre-commit hook wrapper for MATLAB Language Server
-// Communicates with the MATLAB language server via LSP to provide
-// diagnostics, formatting, and quick-fix checks on MATLAB files.
-
 import { spawn } from "child_process";
 import { createRequire } from "module";
 import * as fs from "fs";
 import * as path from "path";
+import { fileURLToPath, pathToFileURL } from "url";
 import jsonrpc from "vscode-jsonrpc/node.js";
 import protocol from "vscode-languageserver-protocol";
 
@@ -32,28 +27,51 @@ const {
 const require = createRequire(import.meta.url);
 
 // Configuration constants
-const DIAGNOSTICS_TIMEOUT_MS = 30000;
-const DOCUMENT_PROCESSING_DELAY_MS = 1000;
+export const DIAGNOSTICS_TIMEOUT_MS = 30000;
+export const DOCUMENT_PROCESSING_DELAY_MS = 1000;
 
 // Parse command line arguments
-function parseArgs() {
-  const args = process.argv.slice(2);
+export function parseArgs(argv = process.argv) {
+  const args = argv.slice(2);
   let mode = "diagnostics";
+  let serverPath = null;
   const files = [];
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--mode" && i + 1 < args.length) {
       mode = args[++i];
+    } else if (args[i] === "--server-path" && i + 1 < args.length) {
+      serverPath = args[++i];
     } else if (!args[i].startsWith("-")) {
       files.push(args[i]);
     }
   }
 
-  return { mode, files };
+  return { mode, files, serverPath };
 }
 
 // Resolve the MATLAB language server binary path
-function resolveServerBin() {
+export function resolveServerBin(customPath) {
+  if (customPath) {
+    const resolvedPath = path.resolve(customPath);
+    if (fs.existsSync(resolvedPath)) {
+      return resolvedPath;
+    }
+    throw new Error(`Provided server path does not exist: ${resolvedPath}`);
+  }
+
+  // Priority 1: Check in the current working directory's node_modules (the user's project)
+  const projectLocalBin = path.resolve(
+    process.cwd(),
+    "node_modules",
+    ".bin",
+    "matlab-language-server"
+  );
+  if (fs.existsSync(projectLocalBin)) {
+    return projectLocalBin;
+  }
+
+  // Priority 2: Try to resolve from the hook's own dependencies
   try {
     const serverPkg = require.resolve("matlab-language-server/package.json");
     const serverDir = path.dirname(serverPkg);
@@ -63,28 +81,36 @@ function resolveServerBin() {
       typeof binField === "string"
         ? binField
         : binField["matlab-language-server"];
-    if (!binPath) {
-      throw new Error("Could not determine binary path from package.json bin field.");
+    if (binPath) {
+      return path.resolve(serverDir, binPath);
     }
-    return path.resolve(serverDir, binPath);
   } catch (e) {
-    // Fallback: try to find it in node_modules/.bin
-    const fallback = path.resolve(
-      process.cwd(),
-      "node_modules",
-      ".bin",
-      "matlab-language-server"
-    );
-    if (fs.existsSync(fallback)) return fallback;
-    throw new Error(
-      "Could not find matlab-language-server. Ensure it is installed."
-    );
+    // Ignore require.resolve errors and move to next fallback
   }
+
+  // Priority 3: Fallback to any node_modules/.bin in the path
+  const fallback = path.resolve(
+    process.cwd(),
+    "node_modules",
+    "matlab-language-server",
+    "bin",
+    "matlab-language-server"
+  );
+  if (fs.existsSync(fallback)) return fallback;
+
+  throw new Error(
+    "Could not find matlab-language-server. Ensure it is installed as a dependency or provide --server-path."
+  );
 }
 
 // Start the language server process
-function startServer(serverBin) {
-  const serverProcess = spawn("node", [serverBin, "--stdio"], {
+export function startServer(serverBin) {
+  // Check if we should use node to run it (if it's a JS file) or run it directly
+  const isJs = serverBin.endsWith(".js") || serverBin.endsWith(".mjs");
+  const spawnCmd = isJs ? "node" : serverBin;
+  const spawnArgs = isJs ? [serverBin, "--stdio"] : ["--stdio"];
+
+  const serverProcess = spawn(spawnCmd, spawnArgs, {
     stdio: ["pipe", "pipe", "pipe"],
   });
 
@@ -99,14 +125,14 @@ function startServer(serverBin) {
 }
 
 // Create LSP connection
-function createConnection(serverProcess) {
+export function createConnection(serverProcess) {
   const reader = new StreamMessageReader(serverProcess.stdout);
   const writer = new StreamMessageWriter(serverProcess.stdin);
   return createProtocolConnection(reader, writer);
 }
 
 // Initialize the LSP connection
-async function initializeConnection(connection) {
+export async function initializeConnection(connection) {
   const initResult = await connection.sendRequest(InitializeRequest.type, {
     processId: process.pid,
     capabilities: {
@@ -141,9 +167,9 @@ async function initializeConnection(connection) {
 }
 
 // Open a document and wait for diagnostics
-function openDocumentAndGetDiagnostics(connection, filePath) {
+export function openDocumentAndGetDiagnostics(connection, filePath) {
   return new Promise((resolve, reject) => {
-    const uri = `file://${path.resolve(filePath)}`;
+    const uri = pathToFileURL(path.resolve(filePath)).href;
     const content = fs.readFileSync(filePath, "utf8");
     const languageId = "matlab";
     const version = 1;
@@ -181,8 +207,8 @@ function openDocumentAndGetDiagnostics(connection, filePath) {
 }
 
 // Request formatting for a document
-async function formatDocument(connection, filePath) {
-  const uri = `file://${path.resolve(filePath)}`;
+export async function formatDocument(connection, filePath) {
+  const uri = pathToFileURL(path.resolve(filePath)).href;
   const content = fs.readFileSync(filePath, "utf8");
 
   connection.sendNotification(DidOpenTextDocumentNotification.type, {
@@ -213,8 +239,8 @@ async function formatDocument(connection, filePath) {
 }
 
 // Request code actions (quick fixes) for a document
-async function getQuickFixes(connection, filePath, diagnostics) {
-  const uri = `file://${path.resolve(filePath)}`;
+export async function getQuickFixes(connection, filePath, diagnostics) {
+  const uri = pathToFileURL(path.resolve(filePath)).href;
   const content = fs.readFileSync(filePath, "utf8");
   const lines = content.split("\n");
 
@@ -237,7 +263,7 @@ async function getQuickFixes(connection, filePath, diagnostics) {
 }
 
 // Apply text edits to content
-function applyTextEdits(content, edits) {
+export function applyTextEdits(content, edits) {
   if (!edits || edits.length === 0) return content;
 
   // Sort edits in reverse order to apply from bottom to top
@@ -258,7 +284,7 @@ function applyTextEdits(content, edits) {
   return result;
 }
 
-function getOffset(content, position) {
+export function getOffset(content, position) {
   const lines = content.split("\n");
   let offset = 0;
   for (let i = 0; i < position.line && i < lines.length; i++) {
@@ -269,7 +295,7 @@ function getOffset(content, position) {
 }
 
 // Format severity level
-function severityToString(severity) {
+export function severityToString(severity) {
   switch (severity) {
     case 1:
       return "Error";
@@ -285,8 +311,8 @@ function severityToString(severity) {
 }
 
 // Main execution
-async function main() {
-  const { mode, files } = parseArgs();
+export async function main() {
+  const { mode, files, serverPath } = parseArgs();
 
   if (files.length === 0) {
     console.log("No files to check.");
@@ -303,7 +329,7 @@ async function main() {
 
   let serverBin;
   try {
-    serverBin = resolveServerBin();
+    serverBin = resolveServerBin(serverPath);
   } catch (e) {
     console.error(e.message);
     process.exit(1);
@@ -396,10 +422,15 @@ async function main() {
     serverProcess.kill();
   }
 
-  process.exit(exitCode);
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+    process.exit(exitCode);
+  }
+  return exitCode;
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

@@ -1,6 +1,6 @@
 # MATLAB-language-server-pre-commit
 
-[Pre-commit](https://pre-commit.com/) hooks for running [MATLAB language server](https://github.com/mathworks/MATLAB-language-server) LSP diagnostics, formatting, and quick-fix checks on MATLAB files.
+[prek](https://github.com/j178/prek) (or [pre-commit](https://pre-commit.com/)) hooks for running [MATLAB language server](https://github.com/mathworks/MATLAB-language-server) LSP diagnostics, formatting, and quick-fix checks on MATLAB files.
 
 ## Requirements
 
@@ -17,7 +17,7 @@
 
 ## Usage
 
-Add the following to your `.pre-commit-config.yaml`:
+Using `prek` (recommended) or `pre-commit`, add the following to your `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
@@ -27,6 +27,38 @@ repos:
       - id: matlab-diagnostics
       - id: matlab-format
       - id: matlab-quickfix
+```
+
+### Selecting MATLAB LSP Version
+
+You can select the version of the MATLAB language server in two ways:
+
+#### 1. As a Node Dependency (Recommended)
+
+If you have `matlab-language-server` installed in your project's `node_modules`, the hook will automatically detect and use it. This allows you to manage the LSP version directly in your `package.json`.
+
+```bash
+npm install --save-dev matlab-language-server@latest
+```
+
+#### 2. Using Hook Arguments
+
+You can specify a custom path to the language server binary using the `--server-path` argument:
+
+```yaml
+    hooks:
+      - id: matlab-diagnostics
+        args: [--server-path, ./path/to/matlab-language-server]
+```
+
+#### 3. Using `additional_dependencies`
+
+Alternatively, you can use `pre-commit`'s built-in mechanism to install a specific version in the hook's environment:
+
+```yaml
+    hooks:
+      - id: matlab-diagnostics
+        additional_dependencies: ['matlab-language-server@1.3.11']
 ```
 
 ### Hook Details
@@ -46,6 +78,15 @@ Modifies files in-place if formatting changes are needed (the commit will then f
 
 Checks if there are available quick fixes (code actions) for any diagnostics found in the MATLAB files.
 Reports available fixes without applying them. Fails if quick fixes are available (indicating code can be improved).
+
+## Development and Testing
+
+This project includes a unit test suite using [vitest](https://vitest.dev/). Tests use mocks to verify the hook logic and LSP interactions without requiring a full MATLAB installation.
+
+```bash
+npm install
+npm test
+```
 
 ## How It Works
 
