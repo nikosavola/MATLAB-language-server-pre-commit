@@ -1,0 +1,27 @@
+- id: matlab-diagnostics
+  name: MATLAB Diagnostics (LSP)
+  description: Run MATLAB language server diagnostics on MATLAB files
+  entry: node src/run-lsp.mjs --mode diagnostics
+  language: node
+  types: [file]
+  files: \.(m|mlx)$
+  minimum_pre_commit_version: '2.9.0'
+
+- id: matlab-format
+  name: MATLAB Format (LSP)
+  description: Run MATLAB language server formatting on MATLAB files
+  entry: node src/run-lsp.mjs --mode format
+  language: node
+  types: [file]
+  files: \.(m|mlx)$
+  minimum_pre_commit_version: '2.9.0'
+
+- id: matlab-quickfix
+  name: MATLAB Quick Fixes (LSP)
+  description: Check for available MATLAB language server quick fixes
+  entry: node src/run-lsp.mjs --mode quickfix
+  language: node
+  types: [file]
+  files: \.(m|mlx)$
+  minimum_pre_commit_version: '2.9.0'
+
