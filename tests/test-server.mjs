@@ -1,4 +1,4 @@
-import jsonrpc from "vscode-jsonrpc/node.js";
+import jsonrpc from "vscode-jsonrpc/node";
 const { StreamMessageReader, StreamMessageWriter } = jsonrpc;
 
 const reader = new StreamMessageReader(process.stdin);

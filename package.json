@@ -4,7 +4,6 @@
   "description": "Pre-commit hooks for MATLAB using the MATLAB language server",
   "main": "src/run-lsp.mjs",
   "scripts": {
-    "postinstall": "cd node_modules/matlab-language-server && npm install --include=dev && npx tsc",
     "diagnostics": "node src/run-lsp.mjs --mode diagnostics",
     "format": "node src/run-lsp.mjs --mode format",
     "quickfix": "node src/run-lsp.mjs --mode quickfix",
@@ -18,7 +17,7 @@
   "dependencies": {
     "matlab-language-server": "github:mathworks/MATLAB-language-server#v1.3.10",
     "vscode-languageserver-protocol": "^3.17.5",
-    "vscode-jsonrpc": "^8.2.1"
+    "vscode-jsonrpc": "9.0.1"
   },
   "devDependencies": {
     "vitest": "^1.6.0"

@@ -3,7 +3,7 @@ import { createRequire } from "module";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
-import jsonrpc from "vscode-jsonrpc/node.js";
+import jsonrpc from "vscode-jsonrpc/node";
 import protocol from "vscode-languageserver-protocol";
 
 const {
@@ -82,7 +82,11 @@ export function resolveServerBin(customPath) {
         ? binField
         : binField["matlab-language-server"];
     if (binPath) {
-      return path.resolve(serverDir, binPath);
+      const resolvedBinPath = path.resolve(serverDir, binPath);
+      // Only resolves once something has actually built this from source.
+      if (fs.existsSync(resolvedBinPath)) {
+        return resolvedBinPath;
+      }
     }
   } catch (e) {
     // Ignore require.resolve errors and move to next fallback
@@ -99,7 +103,9 @@ export function resolveServerBin(customPath) {
   if (fs.existsSync(fallback)) return fallback;
 
   throw new Error(
-    "Could not find matlab-language-server. Ensure it is installed as a dependency or provide --server-path."
+    "Could not find a built matlab-language-server. Its dependency ships raw TypeScript " +
+      "(no compiled output on npm or in git), so installing it isn't enough on its own. " +
+      "Obtain a built server (e.g. from MATLAB's VS Code extension install) and pass its path via --server-path."
   );
 }
 

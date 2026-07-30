@@ -31,34 +31,14 @@ repos:
 
 ### Selecting MATLAB LSP Version
 
-You can select the version of the MATLAB language server in two ways:
+**`matlab-language-server` is not published on the npm registry** - the name there is an unrelated squatted/security-holding stub package. `npm install matlab-language-server` or an `additional_dependencies: ['matlab-language-server@...']` entry will silently install that stub, not MathWorks' language server, and the hook will fail to find a usable binary. MathWorks ships this package from source only, via `github:mathworks/MATLAB-language-server`, and its compiled output isn't committed to git either - so even installing the real source isn't enough on its own; it needs building.
 
-#### 1. As a Node Dependency (Recommended)
-
-If you have `matlab-language-server` installed in your project's `node_modules`, the hook will automatically detect and use it. This allows you to manage the LSP version directly in your `package.json`.
-
-```bash
-npm install --save-dev matlab-language-server@latest
-```
-
-#### 2. Using Hook Arguments
-
-You can specify a custom path to the language server binary using the `--server-path` argument:
+Use `--server-path` to point at an already-built server instead, for example one extracted from an install of MathWorks' [VS Code extension](https://github.com/mathworks/MATLAB-extension-for-vscode), which bundles a working compiled copy:
 
 ```yaml
     hooks:
       - id: matlab-diagnostics
         args: [--server-path, ./path/to/matlab-language-server]
-```
-
-#### 3. Using `additional_dependencies`
-
-Alternatively, you can use `pre-commit`'s built-in mechanism to install a specific version in the hook's environment:
-
-```yaml
-    hooks:
-      - id: matlab-diagnostics
-        additional_dependencies: ['matlab-language-server@1.3.11']
 ```
 
 ### Hook Details
