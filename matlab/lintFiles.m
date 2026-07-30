@@ -3,16 +3,11 @@ function lintFiles(varargin)
 %   lintFiles() checks all .m files under the current folder.
 %   lintFiles(file1, file2, ...) checks only the given files.
 %
-%   Meant to run in GitHub Actions via matlab-actions/run-command, not through
-%   prek/pre-commit: MATLAB's free public-project batch licensing only covers
-%   MATLAB started by the official matlab-actions/* actions, not the separate
-%   MATLAB process the language server launches for the local pre-commit
-%   hooks. This script uses codeIssues instead of the language server, so it
-%   can run under that batch license. Requires MATLAB R2022b or later.
-%
-%   Covers the matlab-diagnostics and matlab-quickfix hooks. There is no
-%   batch-mode equivalent of matlab-format: MATLAB's document formatter is
-%   only exposed through the language server, so formatting stays local-only.
+%   For use with matlab-actions/run-command, not the local pre-commit hooks:
+%   uses codeIssues instead of the language server so it can run under
+%   MATLAB's public-project batch license. Requires R2022b or later. Covers
+%   matlab-diagnostics and matlab-quickfix; no equivalent for matlab-format,
+%   since MATLAB's formatter is only exposed through the language server.
 
     files = string(varargin);
     if isempty(files)
@@ -35,7 +30,7 @@ function lintFiles(varargin)
         if row.Fixability == "auto"
             fixNote = " (fix available)";
         end
-        fprintf('%s:%d:%d: %s: %s%s\n', row.Location, row.LineStart, row.ColumnStart, severity, row.Description, fixNote);
+        fprintf('%s:%d:%d: %s: %s%s\n', row.FullFilename, row.LineStart, row.ColumnStart, severity, row.Description, fixNote);
     end
 
     if height(issues) > 0

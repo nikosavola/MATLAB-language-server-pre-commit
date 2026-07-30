@@ -1,3 +1,3 @@
-function y = clean_file(x)
+function y = clean(x)
     y = x + 1;
 end
