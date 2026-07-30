@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Pre-commit hooks for MATLAB using the MATLAB language server",
   "main": "src/run-lsp.mjs",
+  "bin": {
+    "matlab-lsp-hook": "src/run-lsp.mjs"
+  },
   "scripts": {
     "diagnostics": "node src/run-lsp.mjs --mode diagnostics",
     "format": "node src/run-lsp.mjs --mode format",

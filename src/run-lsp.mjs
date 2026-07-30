@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { spawn } from "child_process";
 import { createRequire } from "module";
 import * as fs from "fs";
@@ -25,6 +26,18 @@ const {
 } = protocol;
 
 const require = createRequire(import.meta.url);
+
+// Compares realpaths: process.argv[1] may be a symlink (e.g. npm's bin shim).
+function isMainModule() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
 
 // Configuration constants
 export const DIAGNOSTICS_TIMEOUT_MS = 30000;
@@ -428,13 +441,13 @@ export async function main() {
     serverProcess.kill();
   }
 
-  if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (isMainModule()) {
     process.exit(exitCode);
   }
   return exitCode;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule()) {
   main().catch((e) => {
     console.error(e);
     process.exit(1);
