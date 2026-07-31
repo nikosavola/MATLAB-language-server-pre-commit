@@ -39,12 +39,10 @@ function isMainModule() {
   }
 }
 
-// Configuration constants
 export const DIAGNOSTICS_TIMEOUT_MS = 60000;
 // Real MATLAB can publish empty diagnostics ~5s before the real result.
 export const DIAGNOSTICS_DEBOUNCE_MS = 8000;
 
-// Parse command line arguments
 export function parseArgs(argv = process.argv) {
   const args = argv.slice(2);
   let mode = "diagnostics";
@@ -64,8 +62,7 @@ export function parseArgs(argv = process.argv) {
   return { mode, files, serverPath };
 }
 
-// Resolve the MATLAB language server binary path
-export function resolveServerBin(customPath) {
+export function resolveServerBin(customPath, cwd = process.cwd()) {
   if (customPath) {
     const resolvedPath = path.resolve(customPath);
     if (fs.existsSync(resolvedPath)) {
@@ -74,9 +71,9 @@ export function resolveServerBin(customPath) {
     throw new Error(`Provided server path does not exist: ${resolvedPath}`);
   }
 
-  // Priority 1: Check in the current working directory's node_modules (the user's project)
+  // Priority 1: the consuming project's own node_modules
   const projectLocalBin = path.resolve(
-    process.cwd(),
+    cwd,
     "node_modules",
     ".bin",
     "matlab-language-server"
@@ -85,7 +82,7 @@ export function resolveServerBin(customPath) {
     return projectLocalBin;
   }
 
-  // Priority 2: Try to resolve from the hook's own dependencies
+  // Priority 2: this hook's own matlab-language-server dependency
   try {
     const serverPkg = require.resolve("matlab-language-server/package.json");
     const serverDir = path.dirname(serverPkg);
@@ -106,9 +103,9 @@ export function resolveServerBin(customPath) {
     // Ignore require.resolve errors and move to next fallback
   }
 
-  // Priority 3: Fallback to any node_modules/.bin in the path
+  // Priority 3: node_modules/matlab-language-server/bin directly
   const fallback = path.resolve(
-    process.cwd(),
+    cwd,
     "node_modules",
     "matlab-language-server",
     "bin",
@@ -123,9 +120,7 @@ export function resolveServerBin(customPath) {
   );
 }
 
-// Start the language server process
 export function startServer(serverBin) {
-  // Check if we should use node to run it (if it's a JS file) or run it directly
   const isJs = serverBin.endsWith(".js") || serverBin.endsWith(".mjs");
   const spawnCmd = isJs ? "node" : serverBin;
   const spawnArgs = isJs ? [serverBin, "--stdio"] : ["--stdio"];
@@ -144,14 +139,12 @@ export function startServer(serverBin) {
   return serverProcess;
 }
 
-// Create LSP connection
 export function createConnection(serverProcess) {
   const reader = new StreamMessageReader(serverProcess.stdout);
   const writer = new StreamMessageWriter(serverProcess.stdin);
   return createProtocolConnection(reader, writer);
 }
 
-// Initialize the LSP connection
 export async function initializeConnection(connection) {
   const initResult = await connection.sendRequest(InitializeRequest.type, {
     processId: process.pid,
@@ -255,7 +248,6 @@ export function openDocumentAndGetDiagnostics(connection, filePath) {
   return openDocumentAndWaitUntilReady(connection, uri, content);
 }
 
-// Request formatting for a document
 export async function formatDocument(connection, filePath) {
   const uri = pathToFileURL(path.resolve(filePath)).href;
   const content = fs.readFileSync(filePath, "utf8");
@@ -277,7 +269,6 @@ export async function formatDocument(connection, filePath) {
   return edits || [];
 }
 
-// Request code actions (quick fixes) for a document
 export async function getQuickFixes(connection, filePath, diagnostics) {
   const uri = pathToFileURL(path.resolve(filePath)).href;
   const content = fs.readFileSync(filePath, "utf8");
@@ -301,7 +292,6 @@ export async function getQuickFixes(connection, filePath, diagnostics) {
   return codeActions || [];
 }
 
-// Apply text edits to content
 export function applyTextEdits(content, edits) {
   if (!edits || edits.length === 0) return content;
 
@@ -333,7 +323,6 @@ export function getOffset(content, position) {
   return offset;
 }
 
-// Format severity level
 export function severityToString(severity) {
   switch (severity) {
     case 1:
@@ -349,7 +338,6 @@ export function severityToString(severity) {
   }
 }
 
-// Main execution
 export async function main() {
   const { mode, files, serverPath } = parseArgs();
 
@@ -358,7 +346,6 @@ export async function main() {
     process.exit(0);
   }
 
-  // Filter to only .m files
   const matlabFiles = files.filter(
     (f) => f.endsWith(".m") || f.endsWith(".mlx")
   );

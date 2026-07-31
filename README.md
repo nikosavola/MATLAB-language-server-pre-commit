@@ -79,12 +79,28 @@ Notes:
 
 ## Development and Testing
 
-This project includes a unit test suite using [vitest](https://vitest.dev/). Tests use mocks to verify the hook logic and LSP interactions without requiring a full MATLAB installation.
+This project includes a unit test suite using [vitest](https://vitest.dev/). Most tests use mocks to verify the hook logic and LSP interactions without requiring a full MATLAB installation.
 
 ```bash
 npm install
 npm test
 ```
+
+To also generate a coverage report (text summary, HTML in `coverage/`, and a Cobertura XML for CI):
+
+```bash
+npm run coverage
+```
+
+Coverage numbers only reflect code that runs in-process during tests (the pure helper functions,
+tested directly in `tests/unit.test.js`). Most of this hook's logic runs by spawning `node
+src/run-lsp.mjs` as a subprocess against a mock or real language server (`tests/hook.test.js`,
+`tests/integration.test.js`, `tests/real-matlab.test.js`), which V8's coverage collection can't see
+into - that logic is still tested, just not reflected in the coverage percentage.
+
+`tests/real-matlab.test.js` additionally requires a real MATLAB and a real, built
+`matlab-language-server` and is skipped otherwise (which is the case in CI) - see that file's
+header comment for how to set that up.
 
 ## How It Works
 
