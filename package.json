@@ -1,6 +1,6 @@
 {
   "name": "matlab-language-server-pre-commit",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Pre-commit hooks for MATLAB using the MATLAB language server",
   "main": "src/run-lsp.mjs",
   "engines": {
