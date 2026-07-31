@@ -1,5 +1,10 @@
 # MATLAB-language-server-pre-commit
 
+[![Test](https://github.com/nikosavola/MATLAB-language-server-pre-commit/actions/workflows/test.yml/badge.svg)](https://github.com/nikosavola/MATLAB-language-server-pre-commit/actions/workflows/test.yml)
+[![GitHub release](https://img.shields.io/github/v/release/nikosavola/MATLAB-language-server-pre-commit)](https://github.com/nikosavola/MATLAB-language-server-pre-commit/releases)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 [prek](https://github.com/j178/prek) (or [pre-commit](https://pre-commit.com/)) hooks for running [MATLAB language server](https://github.com/mathworks/MATLAB-language-server) LSP diagnostics, formatting, and quick-fix checks on MATLAB files.
 
 ## Requirements
