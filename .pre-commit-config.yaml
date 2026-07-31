@@ -1,0 +1,62 @@
+# Repo maintenance hooks for this project's own source (docs, YAML, JS).
+# Different from .pre-commit-hooks.yaml, which is what this repo publishes
+# for *other* projects to run against their MATLAB files.
+#
+# Priorities (prek-only; standard pre-commit ignores/rejects this key):
+#   10: independent checks (security, spelling) that don't depend on others
+#   20: linters
+#   30-40: file fixes, ordered so end-of-file-fixer runs before trailing-whitespace
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+        priority: 10
+      - id: check-yaml
+        priority: 20
+      - id: check-json
+        priority: 20
+      - id: check-merge-conflict
+        priority: 20
+      - id: check-added-large-files
+        priority: 20
+      - id: end-of-file-fixer
+        priority: 30
+      - id: mixed-line-ending
+        priority: 30
+      - id: trailing-whitespace
+        priority: 40
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        priority: 10
+        # afterall: vitest's afterAll() hook, not a typo.
+        args: ["-L", "afterall"]
+        exclude: ^package-lock\.json$
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        priority: 20
+
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.37.4
+    hooks:
+      - id: check-github-workflows
+        priority: 20
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.28.0
+    hooks:
+      - id: zizmor
+        priority: 10
+
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.23.2
+    hooks:
+      - id: markdownlint-cli2
+        priority: 20
+        args: ["--config", ".github/.markdownlint.yaml"]
