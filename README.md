@@ -104,13 +104,42 @@ header comment for how to set that up.
 
 ## How It Works
 
-This hook communicates with the MATLAB language server via the Language Server Protocol (LSP) over stdio. It:
+This hook communicates with the MATLAB language server via the Language Server Protocol (LSP) over stdio:
 
-1. Starts the MATLAB language server as a subprocess
-2. Initializes an LSP session
-3. Opens each staged MATLAB file as a text document
-4. Requests diagnostics, formatting, or code actions depending on the hook
-5. Reports results and exits with a non-zero code if issues are found
+```mermaid
+sequenceDiagram
+    participant PC as prek / pre-commit
+    participant Hook as run-lsp.mjs
+    participant Server as matlab-language-server
+    participant MATLAB
+
+    PC->>Hook: staged .m / .mlx files
+    Hook->>Server: spawn (--stdio)
+    Hook->>Server: initialize
+    Server->>MATLAB: start
+    Server-->>Hook: initialized
+
+    loop each staged file
+        Hook->>Server: textDocument/didOpen
+        Server->>MATLAB: analyze
+        MATLAB-->>Server: diagnostics
+        Server-->>Hook: publishDiagnostics
+
+        alt mode: diagnostics
+            Hook->>Hook: report errors/warnings
+        else mode: format
+            Hook->>Server: textDocument/formatting
+            Server-->>Hook: edits
+            Hook->>Hook: rewrite file in place
+        else mode: quickfix
+            Hook->>Server: textDocument/codeAction
+            Server-->>Hook: quick fixes
+        end
+    end
+
+    Hook->>Server: shutdown / exit
+    Hook-->>PC: exit code (0 clean, 1 issues found)
+```
 
 ## Environment Variables
 
