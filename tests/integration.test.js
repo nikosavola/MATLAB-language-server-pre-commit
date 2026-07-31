@@ -9,6 +9,10 @@ const PROJECT_ROOT = path.resolve(__dirname, "..");
 const INTEGRATION_DIR = path.resolve(__dirname, "temp-prek-repo");
 const TEST_SERVER = path.resolve(__dirname, "test-server.mjs");
 
+// Pays the same diagnostics debounce as hook.test.js, plus prek/uvx's own
+// environment setup on a cold cache - give it more room than the raw hook.
+const TEST_TIMEOUT_MS = 30000;
+
 describe("prek Integration", () => {
   beforeAll(() => {
     if (fs.existsSync(INTEGRATION_DIR)) {
@@ -50,7 +54,7 @@ repos:
     expect(result.status).not.toBe(0);
     expect(result.stdout).toContain("MATLAB Diagnostics (LSP)");
     expect(result.stdout).toContain("Syntax error");
-  });
+  }, TEST_TIMEOUT_MS);
 
   it("should run the format hook via prek", () => {
     const filePath = path.join(INTEGRATION_DIR, "format.m");
@@ -68,5 +72,5 @@ repos:
     
     const content = fs.readFileSync(filePath, "utf8");
     expect(content).toContain("    y = x + 1;");
-  });
+  }, TEST_TIMEOUT_MS);
 });
