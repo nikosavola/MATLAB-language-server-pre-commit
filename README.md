@@ -147,6 +147,12 @@ sequenceDiagram
 
 - `DEBUG=1` - Show language server stderr output for troubleshooting
 
+## Versioning
+
+This project follows [ZeroVer](https://0ver.org/): versions stay below 1.0.0, and any `0.x` release
+may include breaking changes. Pin to a specific tag or commit rather than `main` if you need
+stability.
+
 ## License
 
 MIT
