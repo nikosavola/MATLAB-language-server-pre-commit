@@ -1,0 +1,3 @@
+# This project writes long, flowing prose lines by choice; enforcing a hard
+# wrap would fight that style rather than catch real issues.
+MD013: false

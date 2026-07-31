@@ -20,7 +20,7 @@ reader.listen((message) => {
   } else if (message.method === "textDocument/didOpen") {
     const uri = message.params.textDocument.uri;
     const diagnostics = [];
-    
+
     if (uri.includes("error.m")) {
       diagnostics.push({
         range: {

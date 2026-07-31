@@ -16,9 +16,9 @@ const TEST_TIMEOUT_MS = 20000;
 
 function runHook(mode, files) {
   const args = [HOOK_SCRIPT, "--mode", mode, "--server-path", TEST_SERVER, ...files];
-  return spawnSync("node", args, { 
+  return spawnSync("node", args, {
     cwd: TEST_DIR,
-    encoding: "utf8" 
+    encoding: "utf8"
   });
 }
 
@@ -40,9 +40,9 @@ describe("MATLAB LSP Hook CLI", () => {
     it("should report errors in files", () => {
       const filePath = path.join(TEST_DIR, "error.m");
       fs.writeFileSync(filePath, "function y = err(x); y = x + ; end");
-      
+
       const result = runHook("diagnostics", ["error.m"]);
-      
+
       expect(result.status).toBe(1);
       expect(result.stdout).toContain("Syntax error");
     }, TEST_TIMEOUT_MS);

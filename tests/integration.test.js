@@ -19,9 +19,9 @@ describe("prek Integration", () => {
       fs.rmSync(INTEGRATION_DIR, { recursive: true, force: true });
     }
     fs.mkdirSync(INTEGRATION_DIR);
-    
+
     spawnSync("git", ["init"], { cwd: INTEGRATION_DIR });
-    
+
     const config = `
 repos:
   - repo: ${PROJECT_ROOT}
@@ -45,12 +45,12 @@ repos:
     const filePath = path.join(INTEGRATION_DIR, "error.m");
     fs.writeFileSync(filePath, "function y = err(x); y = x + ; end");
     spawnSync("git", ["add", "error.m"], { cwd: INTEGRATION_DIR });
-    
+
     const result = spawnSync("uvx", ["prek", "run", "matlab-diagnostics", "--all-files"], {
       cwd: INTEGRATION_DIR,
       encoding: "utf8"
     });
-    
+
     expect(result.status).not.toBe(0);
     expect(result.stdout).toContain("MATLAB Diagnostics (LSP)");
     expect(result.stdout).toContain("Syntax error");
@@ -60,16 +60,16 @@ repos:
     const filePath = path.join(INTEGRATION_DIR, "format.m");
     fs.writeFileSync(filePath, "function y=f(x); y=x+1; end");
     spawnSync("git", ["add", "format.m"], { cwd: INTEGRATION_DIR });
-    
-    const result = spawnSync("uvx", ["prek", "run", "matlab-format", "--all-files"], { 
+
+    const result = spawnSync("uvx", ["prek", "run", "matlab-format", "--all-files"], {
       cwd: INTEGRATION_DIR,
       encoding: "utf8"
     });
-    
+
     expect(result.status).not.toBe(0);
     expect(result.stdout).toContain("MATLAB Format (LSP)");
     expect(result.stdout).toContain("reformatted");
-    
+
     const content = fs.readFileSync(filePath, "utf8");
     expect(content).toContain("    y = x + 1;");
   }, TEST_TIMEOUT_MS);
