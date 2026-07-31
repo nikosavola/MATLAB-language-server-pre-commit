@@ -6,6 +6,7 @@ import * as path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import jsonrpc from "vscode-jsonrpc/node";
 import protocol from "vscode-languageserver-protocol";
+import { ensureLanguageServer } from "./fetchLanguageServer.mjs";
 
 const {
   StreamMessageReader,
@@ -47,6 +48,7 @@ export function parseArgs(argv = process.argv) {
   const args = argv.slice(2);
   let mode = "diagnostics";
   let serverPath = null;
+  let serverVersion = null;
   const files = [];
 
   for (let i = 0; i < args.length; i++) {
@@ -54,15 +56,21 @@ export function parseArgs(argv = process.argv) {
       mode = args[++i];
     } else if (args[i] === "--server-path" && i + 1 < args.length) {
       serverPath = args[++i];
+    } else if (args[i] === "--server-version" && i + 1 < args.length) {
+      serverVersion = args[++i];
     } else if (!args[i].startsWith("-")) {
       files.push(args[i]);
     }
   }
 
-  return { mode, files, serverPath };
+  return { mode, files, serverPath, serverVersion };
 }
 
-export function resolveServerBin(customPath, cwd = process.cwd()) {
+export async function resolveServerBin(
+  customPath,
+  cwd = process.cwd(),
+  serverVersion = process.env.MATLAB_LSP_SERVER_VERSION || null
+) {
   if (customPath) {
     const resolvedPath = path.resolve(customPath);
     if (fs.existsSync(resolvedPath)) {
@@ -113,11 +121,18 @@ export function resolveServerBin(customPath, cwd = process.cwd()) {
   );
   if (fs.existsSync(fallback)) return fallback;
 
-  throw new Error(
-    "Could not find a built matlab-language-server. Its dependency ships raw TypeScript " +
-      "(no compiled output on npm or in git), so installing it isn't enough on its own. " +
-      "Obtain a built server (e.g. from MATLAB's VS Code extension install) and pass its path via --server-path."
-  );
+  // Priority 4: download the compiled server from MathWorks' VS Code
+  // extension release and cache it. Its dependency ships raw TypeScript (no
+  // compiled output on npm or in git), so this is the only way to get a
+  // working server without building from source.
+  try {
+    return await ensureLanguageServer({ version: serverVersion });
+  } catch (e) {
+    throw new Error(
+      `Could not find or download a built matlab-language-server: ${e.message}\n` +
+        "Pass an already-built server path via --server-path if you'd rather not rely on the download."
+    );
+  }
 }
 
 export function startServer(serverBin) {
@@ -339,7 +354,7 @@ export function severityToString(severity) {
 }
 
 export async function main() {
-  const { mode, files, serverPath } = parseArgs();
+  const { mode, files, serverPath, serverVersion } = parseArgs();
 
   if (files.length === 0) {
     console.log("No files to check.");
@@ -355,7 +370,11 @@ export async function main() {
 
   let serverBin;
   try {
-    serverBin = resolveServerBin(serverPath);
+    serverBin = await resolveServerBin(
+      serverPath,
+      process.cwd(),
+      serverVersion || process.env.MATLAB_LSP_SERVER_VERSION || null
+    );
   } catch (e) {
     console.error(e.message);
     process.exit(1);
