@@ -129,7 +129,7 @@ export async function resolveServerBin(
     return await ensureLanguageServer({ version: serverVersion });
   } catch (e) {
     throw new Error(
-      `Could not find or download a built matlab-language-server: ${e.message}\n` +
+      `Could not find or download a built matlab-language-server: ${e?.message ?? String(e)}\n` +
         "Pass an already-built server path via --server-path if you'd rather not rely on the download."
     );
   }

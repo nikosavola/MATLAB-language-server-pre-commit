@@ -60,7 +60,15 @@ function httpGet(url, { json = false } = {}, redirectsLeft = 5) {
         res.on("data", (chunk) => chunks.push(chunk));
         res.on("end", () => {
           const buffer = Buffer.concat(chunks);
-          resolve(json ? JSON.parse(buffer.toString("utf8")) : buffer);
+          if (!json) {
+            resolve(buffer);
+            return;
+          }
+          try {
+            resolve(JSON.parse(buffer.toString("utf8")));
+          } catch (e) {
+            reject(new Error(`Failed to parse JSON response from ${url}: ${e.message}`));
+          }
         });
         res.on("error", reject);
       })
@@ -87,12 +95,20 @@ export async function resolveVersion(explicitVersion, fetchJsonFn = fetchJson) {
 export function extractServerOut(zipBuffer, destDir) {
   const zip = new AdmZip(zipBuffer);
   const prefix = "extension/server/out/";
+  const outRoot = path.resolve(destDir, "out");
   let extracted = 0;
 
   for (const entry of zip.getEntries()) {
     if (entry.isDirectory || !entry.entryName.startsWith(prefix)) continue;
     const relativePath = entry.entryName.slice(prefix.length);
-    const destPath = path.join(destDir, "out", relativePath);
+    const destPath = path.resolve(outRoot, relativePath);
+    // Zip-slip guard: refuse entries whose path (e.g. via "..") would land
+    // outside outRoot.
+    if (destPath !== outRoot && !destPath.startsWith(outRoot + path.sep)) {
+      throw new Error(
+        `Refusing to extract entry outside the destination directory: ${entry.entryName}`
+      );
+    }
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
     fs.writeFileSync(destPath, entry.getData());
     extracted++;
@@ -134,8 +150,20 @@ export async function ensureLanguageServer({
   const asset = pickVsixAsset(release.assets);
   const vsixBuffer = await fetchBufferFn(asset.browser_download_url);
 
-  fs.mkdirSync(cacheDir, { recursive: true });
-  extractServerOut(vsixBuffer, cacheDir);
+  // Extract into a sibling temp dir and swap it into place only once fully
+  // extracted, so a cache-hit check on cacheDir/out/index.js can never see a
+  // directory left behind by an interrupted or concurrent extraction.
+  const parentDir = path.dirname(cacheDir);
+  fs.mkdirSync(parentDir, { recursive: true });
+  const tempDir = fs.mkdtempSync(path.join(parentDir, ".tmp-"));
+  try {
+    extractServerOut(vsixBuffer, tempDir);
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+    fs.renameSync(tempDir, cacheDir);
+  } catch (e) {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+    throw e;
+  }
 
   return entryPoint;
 }

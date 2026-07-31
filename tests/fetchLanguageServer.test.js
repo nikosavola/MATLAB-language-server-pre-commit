@@ -90,6 +90,19 @@ describe("extractServerOut", () => {
       /No files found under/
     );
   });
+
+  it("refuses a zip-slip entry that traverses outside the destination", () => {
+    const zip = new AdmZip();
+    zip.addFile("placeholder.js", Buffer.from("evil"));
+    // adm-zip normalizes ".." out of addFile's own path argument, so the
+    // traversal has to be injected via the entry's raw name directly.
+    zip.getEntries()[0].entryName =
+      "extension/server/out/../../../../etc/evil.js";
+
+    expect(() => extractServerOut(zip.toBuffer(), makeTempDir())).toThrow(
+      /Refusing to extract entry outside the destination directory/
+    );
+  });
 });
 
 describe("ensureLanguageServer", () => {
