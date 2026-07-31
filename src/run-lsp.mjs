@@ -40,8 +40,9 @@ function isMainModule() {
 }
 
 // Configuration constants
-export const DIAGNOSTICS_TIMEOUT_MS = 30000;
-export const DOCUMENT_PROCESSING_DELAY_MS = 1000;
+export const DIAGNOSTICS_TIMEOUT_MS = 60000;
+// Real MATLAB can publish empty diagnostics ~5s before the real result.
+export const DIAGNOSTICS_DEBOUNCE_MS = 8000;
 
 // Parse command line arguments
 export function parseArgs(argv = process.argv) {
@@ -185,24 +186,50 @@ export async function initializeConnection(connection) {
   return initResult;
 }
 
-// Open a document and wait for diagnostics
-export function openDocumentAndGetDiagnostics(connection, filePath) {
+// Sends didOpen and resolves once diagnostics stop changing, since real
+// MATLAB publishes empty diagnostics before the real ones. Also doubles as
+// the "document ready" signal formatting/code actions need.
+function openDocumentAndWaitUntilReady(connection, uri, content) {
   return new Promise((resolve, reject) => {
-    const uri = pathToFileURL(path.resolve(filePath)).href;
-    const content = fs.readFileSync(filePath, "utf8");
-    const languageId = "matlab";
-    const version = 1;
+    let debounceTimer;
+    let hardTimeout;
+    let latestDiagnostics = [];
+    let settled = false;
 
-    let timeout;
+    const stopListening = () => {
+      connection.onNotification(PublishDiagnosticsNotification.type, () => {});
+    };
+
+    const finish = (diagnostics) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(debounceTimer);
+      clearTimeout(hardTimeout);
+      stopListening();
+      resolve(diagnostics);
+    };
+
+    const fail = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(debounceTimer);
+      clearTimeout(hardTimeout);
+      stopListening();
+      reject(
+        new Error(
+          `Timed out after ${DIAGNOSTICS_TIMEOUT_MS}ms waiting for ${uri} to be ready`
+        )
+      );
+    };
 
     const handler = (params) => {
       if (params.uri === uri) {
-        clearTimeout(timeout);
-        connection.onNotification(
-          PublishDiagnosticsNotification.type,
-          () => {}
+        latestDiagnostics = params.diagnostics;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(
+          () => finish(latestDiagnostics),
+          DIAGNOSTICS_DEBOUNCE_MS
         );
-        resolve(params.diagnostics);
       }
     };
 
@@ -211,18 +238,21 @@ export function openDocumentAndGetDiagnostics(connection, filePath) {
     connection.sendNotification(DidOpenTextDocumentNotification.type, {
       textDocument: {
         uri,
-        languageId,
-        version,
+        languageId: "matlab",
+        version: 1,
         text: content,
       },
     });
 
-    // Timeout after waiting for diagnostics
-    timeout = setTimeout(() => {
-      connection.onNotification(PublishDiagnosticsNotification.type, () => {});
-      resolve([]);
-    }, DIAGNOSTICS_TIMEOUT_MS);
+    // Fail loudly rather than silently reporting "no issues" on timeout.
+    hardTimeout = setTimeout(fail, DIAGNOSTICS_TIMEOUT_MS);
   });
+}
+
+export function openDocumentAndGetDiagnostics(connection, filePath) {
+  const uri = pathToFileURL(path.resolve(filePath)).href;
+  const content = fs.readFileSync(filePath, "utf8");
+  return openDocumentAndWaitUntilReady(connection, uri, content);
 }
 
 // Request formatting for a document
@@ -230,17 +260,7 @@ export async function formatDocument(connection, filePath) {
   const uri = pathToFileURL(path.resolve(filePath)).href;
   const content = fs.readFileSync(filePath, "utf8");
 
-  connection.sendNotification(DidOpenTextDocumentNotification.type, {
-    textDocument: {
-      uri,
-      languageId: "matlab",
-      version: 1,
-      text: content,
-    },
-  });
-
-  // Allow the server time to process the document before requesting formatting
-  await new Promise((r) => setTimeout(r, DOCUMENT_PROCESSING_DELAY_MS));
+  await openDocumentAndWaitUntilReady(connection, uri, content);
 
   const edits = await connection.sendRequest(DocumentFormattingRequest.type, {
     textDocument: { uri },
@@ -367,10 +387,14 @@ export async function main() {
     switch (mode) {
       case "diagnostics": {
         for (const file of matlabFiles) {
-          const diagnostics = await openDocumentAndGetDiagnostics(
-            connection,
-            file
-          );
+          let diagnostics;
+          try {
+            diagnostics = await openDocumentAndGetDiagnostics(connection, file);
+          } catch (e) {
+            exitCode = 1;
+            console.error(`${file}: ${e.message}`);
+            continue;
+          }
           if (diagnostics.length > 0) {
             exitCode = 1;
             for (const diag of diagnostics) {
@@ -404,10 +428,14 @@ export async function main() {
 
       case "quickfix": {
         for (const file of matlabFiles) {
-          const diagnostics = await openDocumentAndGetDiagnostics(
-            connection,
-            file
-          );
+          let diagnostics;
+          try {
+            diagnostics = await openDocumentAndGetDiagnostics(connection, file);
+          } catch (e) {
+            exitCode = 1;
+            console.error(`${file}: ${e.message}`);
+            continue;
+          }
           if (diagnostics.length > 0) {
             const actions = await getQuickFixes(connection, file, diagnostics);
             if (actions.length > 0) {
