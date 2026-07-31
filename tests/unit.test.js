@@ -16,10 +16,11 @@ describe("parseArgs", () => {
       mode: "diagnostics",
       files: [],
       serverPath: null,
+      serverVersion: null,
     });
   });
 
-  it("parses --mode, --server-path, and trailing files", () => {
+  it("parses --mode, --server-path, --server-version, and trailing files", () => {
     expect(
       parseArgs([
         "node",
@@ -28,6 +29,8 @@ describe("parseArgs", () => {
         "format",
         "--server-path",
         "/path/to/server.js",
+        "--server-version",
+        "v1.3.13",
         "a.m",
         "b.m",
       ])
@@ -35,6 +38,7 @@ describe("parseArgs", () => {
       mode: "format",
       files: ["a.m", "b.m"],
       serverPath: "/path/to/server.js",
+      serverVersion: "v1.3.13",
     });
   });
 
@@ -46,6 +50,7 @@ describe("parseArgs", () => {
       mode: "diagnostics",
       files: ["a.m"],
       serverPath: null,
+      serverVersion: null,
     });
   });
 
@@ -54,6 +59,7 @@ describe("parseArgs", () => {
       mode: "diagnostics",
       files: [],
       serverPath: null,
+      serverVersion: null,
     });
   });
 });
@@ -157,30 +163,32 @@ describe("resolveServerBin", () => {
     return dir;
   }
 
-  it("returns the resolved custom path when it exists", () => {
+  it("returns the resolved custom path when it exists", async () => {
     const dir = makeTempDir();
     const serverPath = path.join(dir, "server.js");
     fs.writeFileSync(serverPath, "");
 
-    expect(resolveServerBin(serverPath)).toBe(path.resolve(serverPath));
+    await expect(resolveServerBin(serverPath)).resolves.toBe(
+      path.resolve(serverPath)
+    );
   });
 
-  it("throws a clear error when the custom path does not exist", () => {
+  it("throws a clear error when the custom path does not exist", async () => {
     const missingPath = path.join(makeTempDir(), "does-not-exist.js");
 
-    expect(() => resolveServerBin(missingPath)).toThrow(
+    await expect(resolveServerBin(missingPath)).rejects.toThrow(
       /Provided server path does not exist/
     );
   });
 
-  it("finds a project-local node_modules/.bin/matlab-language-server", () => {
+  it("finds a project-local node_modules/.bin/matlab-language-server", async () => {
     const dir = makeTempDir();
     const binDir = path.join(dir, "node_modules", ".bin");
     fs.mkdirSync(binDir, { recursive: true });
     const binPath = path.join(binDir, "matlab-language-server");
     fs.writeFileSync(binPath, "");
 
-    expect(resolveServerBin(null, dir)).toBe(binPath);
+    await expect(resolveServerBin(null, dir)).resolves.toBe(binPath);
   });
 
   // Priorities 2 and 3 aren't unit-tested: priority 2 resolves against this
