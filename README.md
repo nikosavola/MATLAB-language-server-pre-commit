@@ -17,7 +17,7 @@
 | Hook ID              | Description                                              |
 |----------------------|----------------------------------------------------------|
 | `matlab-diagnostics` | Run LSP diagnostics (errors, warnings) on MATLAB files   |
-| `matlab-format`      | Format MATLAB files using the language server formatter   |
+| `matlab-format`      | Format MATLAB files using the language server formatter  |
 | `matlab-quickfix`    | Report available quick fixes for MATLAB files            |
 
 ## Usage
@@ -88,6 +88,7 @@ To enforce linting in CI on a public repo without a MATLAB Network License Manag
 ```
 
 Notes:
+
 - Requires MATLAB **R2022b or later** (`codeIssues`), a higher floor than the R2021b required for the local hooks.
 - This covers `matlab-diagnostics` and `matlab-quickfix` (both derived from Code Analyzer issues). There's no CI equivalent for `matlab-format` - MATLAB's document formatter is only exposed through the language server, not as a batch-callable function.
 - If you do have an NLM server or a batch licensing token reachable from your runner, the local hooks work in CI unchanged: `matlab-language-server` already honors `MLM_LICENSE_FILE`, and MATLAB itself resolves a license normally, the same as on a developer's machine.
