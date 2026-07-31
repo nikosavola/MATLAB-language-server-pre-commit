@@ -1,0 +1,15 @@
+name: MATLAB Code Analyzer Lint
+description: >-
+  Run MATLAB Code Analyzer diagnostics (matlab-diagnostics / matlab-quickfix) in CI under
+  MathWorks' free public-project batch license, via matlab-actions/run-command. Requires
+  matlab-actions/setup-matlab to have already run in this job, and MATLAB R2022b or later.
+author: nikosavola
+
+runs:
+  using: composite
+  steps:
+    - uses: matlab-actions/run-command@bcd446a219949c24051c1d04a4b4e0274c42f23b # v3.2.0
+      with:
+        command: |
+          addpath(fullfile('${{ github.action_path }}', 'matlab'));
+          lintFiles();

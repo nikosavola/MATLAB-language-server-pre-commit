@@ -65,13 +65,11 @@ Reports available fixes without applying them. Fails if quick fixes are availabl
 
 The hooks in this repo work by launching the MATLAB language server, which starts its own MATLAB process outside of MATLAB's usual `-batch` invocation. MathWorks' free public-project licensing for GitHub Actions (via `matlab-actions/setup-matlab`) is scoped to a proprietary binary bundled inside the official `matlab-actions/run-command`, `run-build`, and `run-tests` actions - not to the MATLAB installation itself. So a public repo's free CI license does not extend to `prek run` / `pre-commit run` invoking these hooks, no matter how they're wired up, since that runs the language server's own separate MATLAB process outside those actions.
 
-To enforce linting in CI on a public repo without a MATLAB Network License Manager or a batch licensing token, run MATLAB's `codeIssues` directly through `matlab-actions/run-command` instead, using the `matlab/lintFiles.m` helper in this repo:
+To enforce linting in CI on a public repo without a MATLAB Network License Manager or a batch licensing token, run MATLAB's `codeIssues` directly through `matlab-actions/run-command` instead. This repo publishes a composite action that wraps the `matlab/lintFiles.m` helper, so no separate checkout of this repo is needed:
 
 ```yaml
 - uses: matlab-actions/setup-matlab@v3
-- uses: matlab-actions/run-command@v3
-  with:
-    command: "addpath('matlab'); lintFiles()"
+- uses: nikosavola/MATLAB-language-server-pre-commit@v0.1.1
 ```
 
 Notes:
