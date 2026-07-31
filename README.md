@@ -33,6 +33,8 @@ repos:
 
 **`matlab-language-server` is not published on the npm registry** - the name there is an unrelated squatted/security-holding stub package. `npm install matlab-language-server` or an `additional_dependencies: ['matlab-language-server@...']` entry will silently install that stub, not MathWorks' language server, and the hook will fail to find a usable binary. MathWorks ships this package from source only, via `github:mathworks/MATLAB-language-server`, and its compiled output isn't committed to git either - so even installing the real source isn't enough on its own; it needs building.
 
+Because of that name squat, GitHub's Dependabot flags this repo's `matlab-language-server` entry in `package-lock.json` against [GHSA-fg9m-g5cw-rmmg](https://github.com/advisories/GHSA-fg9m-g5cw-rmmg), a malware advisory for the npm-registry package of the same name. It's a false match: Dependabot alerts key on package name, not on where the package actually resolved from. This repo's lockfile entry resolves to `git+ssh://git@github.com/mathworks/MATLAB-language-server.git`, never the npm registry, so the advisory doesn't apply here.
+
 Use `--server-path` to point at an already-built server instead, for example one extracted from an install of MathWorks' [VS Code extension](https://github.com/mathworks/MATLAB-extension-for-vscode), which bundles a working compiled copy:
 
 ```yaml
