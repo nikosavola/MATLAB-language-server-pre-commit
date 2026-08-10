@@ -108,7 +108,8 @@ export async function resolveServerBin(
       }
     }
   } catch (e) {
-    // Ignore require.resolve errors and move to next fallback
+    // Falls through to the next priority; only surfaced in debug mode.
+    if (process.env.DEBUG) console.error("require.resolve fallback:", e);
   }
 
   // Priority 3: node_modules/matlab-language-server/bin directly
