@@ -1,6 +1,7 @@
 # MATLAB-language-server-pre-commit
 
 [![Test](https://github.com/nikosavola/MATLAB-language-server-pre-commit/actions/workflows/test.yml/badge.svg)](https://github.com/nikosavola/MATLAB-language-server-pre-commit/actions/workflows/test.yml)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=nikosavola_MATLAB-language-server-pre-commit&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=nikosavola_MATLAB-language-server-pre-commit)
 [![GitHub release](https://img.shields.io/github/v/release/nikosavola/MATLAB-language-server-pre-commit)](https://github.com/nikosavola/MATLAB-language-server-pre-commit/releases)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
