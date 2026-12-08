@@ -22,7 +22,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "adm-zip": "^0.6.0",
+    "adm-zip": "^0.6.1",
     "matlab-language-server": "github:mathworks/MATLAB-language-server#v1.3.10",
     "vscode-jsonrpc": "9.0.1",
     "vscode-languageserver-protocol": "3.18.2"
